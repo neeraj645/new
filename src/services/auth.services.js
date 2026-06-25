@@ -80,6 +80,7 @@ export const signup = async ({ name, email, password }) => {
       email,
       name: user.name,
       otp,
+      purpose: "signup",
     });
   } catch (error) {
     console.error("Failed to add email job:", error);
@@ -188,6 +189,7 @@ export const resendOtp = async ({ email }) => {
       email,
       name: user.name,
       otp,
+      purpose: "signup",
     });
   } catch (error) {
     console.error("Failed to add email job:", error);
@@ -201,6 +203,119 @@ export const resendOtp = async ({ email }) => {
   return {
     message: MESSAGES.AUTH.OTP_SENT,
     email: user.email,
+  };
+};
+
+export const forgotPassword = async ({ email }) => {
+  const user = await prisma.user.findUnique({ where: { email } });
+
+  if (!user) {
+    throw new AppError(MESSAGES.USER.NOT_FOUND, STATUS_CODES.NOT_FOUND);
+  }
+
+  if (!user.isVerified) {
+    throw new AppError(
+      MESSAGES.AUTH.EMAIL_NOT_VERIFIED,
+      STATUS_CODES.BAD_REQUEST
+    );
+  }
+
+  const otpCooldown = await redis.get(`auth:otp-rate:reset:${email}`);
+
+  if (otpCooldown) {
+    throw new AppError(
+      MESSAGES.AUTH.OTP_ALREADY_SENT,
+      STATUS_CODES.BAD_REQUEST
+    );
+  }
+
+  const otp = generateOTP();
+  const hashedOtp = await hashOTP(otp);
+
+  await Promise.all([
+    redis.set(`auth:otp:reset:${email}`, hashedOtp, "EX", 300), // 5 min
+    redis.set(`auth:otp-rate:reset:${email}`, "1", "EX", 60), // 1 min
+  ]);
+
+  try {
+    await emailQueue.add("sendOtp", {
+      email,
+      name: user.name,
+      otp,
+      purpose: "resetPassword",
+    });
+  } catch (error) {
+    console.error("Failed to add email job:", error);
+
+    throw new AppError(
+      MESSAGES.AUTH.OTP_SEND_FAILED,
+      STATUS_CODES.INTERNAL_SERVER_ERROR
+    );
+  }
+
+  return {
+    message: MESSAGES.AUTH.FORGET_PASSWORD_OTP_SENT,
+    email: user.email,
+  };
+};
+
+export const verifyResetOtp = async ({ email, otp }) => {
+  const user = await prisma.user.findUnique({ where: { email } });
+
+  if (!user) {
+    throw new AppError(MESSAGES.USER.NOT_FOUND, STATUS_CODES.NOT_FOUND);
+  }
+
+  const storedOtpHash = await redis.get(`auth:otp:reset:${email}`);
+
+  if (!storedOtpHash) {
+    throw new AppError(MESSAGES.AUTH.OTP_EXPIRED, STATUS_CODES.BAD_REQUEST);
+  }
+
+  const isValidOtp = verifyOTP(otp, storedOtpHash);
+
+  if (!isValidOtp) {
+    throw new AppError(MESSAGES.AUTH.INVALID_OTP, STATUS_CODES.BAD_REQUEST);
+  }
+
+  return {
+    message: MESSAGES.AUTH.RESET_OTP_VERIFIED,
+  };
+};
+
+export const resetPassword = async ({ email, otp, password }) => {
+  const user = await prisma.user.findUnique({ where: { email } });
+
+  if (!user) {
+    throw new AppError(MESSAGES.USER.NOT_FOUND, STATUS_CODES.NOT_FOUND);
+  }
+
+  const storedOtpHash = await redis.get(`auth:otp:reset:${email}`);
+
+  if (!storedOtpHash) {
+    throw new AppError(MESSAGES.AUTH.OTP_EXPIRED, STATUS_CODES.BAD_REQUEST);
+  }
+
+  const isValidOtp = verifyOTP(otp, storedOtpHash);
+
+  if (!isValidOtp) {
+    throw new AppError(MESSAGES.AUTH.INVALID_OTP, STATUS_CODES.BAD_REQUEST);
+  }
+
+  const hashedPassword = await hashPassword(password);
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { password: hashedPassword },
+  });
+
+  await Promise.all([
+    redis.del(`auth:otp:reset:${email}`),
+    redis.del(`auth:otp-rate:reset:${email}`),
+  ]);
+
+  return {
+    message: MESSAGES.AUTH.PASSWORD_RESET_SUCCESS,
   };
 };
 
@@ -245,12 +360,12 @@ export const login = async ({ email, password }) => {
   await redis.set(`auth:refresh-token:${user.id}`, refreshToken, "EX", 2592000);
 
   return {
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      isVerified: user.isVerified,
-    },
+    // user: {
+    //   id: user.id,
+    //   name: user.name,
+    //   email: user.email,
+    //   isVerified: user.isVerified,
+    // },
     tokens: {
       accessToken,
       refreshToken,
@@ -271,6 +386,9 @@ export default {
   signup,
   verifyEmail,
   resendOtp,
+  forgotPassword,
+  verifyResetOtp,
+  resetPassword,
   login,
   logout,
 };

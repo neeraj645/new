@@ -16,7 +16,7 @@ new Worker(
 
                     const result = await otpMail.otpMail(
                         job.data.email,
-                        "signup",
+                        job.data.purpose || "signup",
                         job.data.name,
                         job.data.otp
                     );

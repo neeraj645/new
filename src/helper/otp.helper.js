@@ -12,6 +12,9 @@ const hashOTP = (otp) => crypto.createHash("sha256").update(otp).digest("hex");
 
 const verifyOTP = (inputOTP, storedHash) => {
   const inputHash = hashOTP(inputOTP);
+  console.log("Input OTP:", inputOTP);
+  console.log("Input Hash:", inputHash);
+  console.log("Stored Hash:", storedHash);
   return inputHash === storedHash;
 };
 

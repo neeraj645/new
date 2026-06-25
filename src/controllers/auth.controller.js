@@ -52,12 +52,55 @@ export const resendOtpUser = asyncWrapper(
   }
 );
 
+export const forgotPasswordUser = asyncWrapper(
+  async (req, res) => {
+    const result = await authService.forgotPassword(
+      req.validatedData.body
+    );
+    logger.info(`Password reset OTP sent to email: ${result.email}`);
+    return successResponse(
+      res,
+      STATUS_CODES.OK,
+      MESSAGES.AUTH.FORGET_PASSWORD_OTP_SENT,
+      result
+    );
+  }
+);
+
+export const verifyResetOtpUser = asyncWrapper(
+  async (req, res) => {
+    await authService.verifyResetOtp(
+      req.validatedData.body
+    );
+    logger.info(`Password reset OTP verified for email: ${req.validatedData.body.email}`);
+    return successResponse(
+      res,
+      STATUS_CODES.OK,
+      MESSAGES.AUTH.RESET_OTP_VERIFIED
+    );
+  }
+);
+
+export const resetPasswordUser = asyncWrapper(
+  async (req, res) => {
+    await authService.resetPassword(
+      req.validatedData.body
+    );
+    logger.info(`Password reset successful for email: ${req.validatedData.body.email}`);
+    return successResponse(
+      res,
+      STATUS_CODES.OK,
+      MESSAGES.AUTH.PASSWORD_RESET_SUCCESS
+    );
+  }
+);
+
 export const loginUser = asyncWrapper(
   async (req, res) => {
     const result = await authService.login(
       req.validatedData.body
     );
-    logger.info(`User logged in: ${result.user.email}`);
+    // logger.info(`User logged in: ${result.user.email}`);
     return successResponse(
       res,
       STATUS_CODES.OK,

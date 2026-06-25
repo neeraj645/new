@@ -14,6 +14,9 @@ export const MESSAGES = {
     EMAIL_ALREADY_REGISTERED: "Email is already registered",
     INVALID_CREDENTIALS: "Invalid email or password",
     ACCOUNT_INACTIVE: "Your account is inactive",
+    FORGET_PASSWORD_OTP_SENT: "Password reset OTP sent successfully",
+    RESET_OTP_VERIFIED: "Reset OTP verified successfully",
+    PASSWORD_RESET_SUCCESS: "Password reset successfully",
     LOGOUT_SUCCESS: "Logged out successfully",
   },
 
