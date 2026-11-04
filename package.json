@@ -7,7 +7,11 @@
   "scripts": {
     "start": "node src/server.js",
     "worker:email": "node --env-file=.env src/workers/email.worker.js",
-    "dev": "nodemon --env-file=.env src/server.js"
+    "dev": "nodemon --env-file=.env src/server.js",
+    "seed": "node --env-file=.env prisma/seed.js"
+  },
+  "prisma": {
+    "seed": "node --env-file=.env prisma/seed.js"
   },
   "keywords": [],
   "author": "",

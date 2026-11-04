@@ -259,6 +259,59 @@ export const forgotPassword = async ({ email }) => {
   };
 };
 
+export const resendResetOtp = async ({ email }) => {
+  const user = await prisma.user.findUnique({ where: { email } });
+
+  if (!user) {
+    throw new AppError(MESSAGES.USER.NOT_FOUND, STATUS_CODES.NOT_FOUND);
+  }
+
+  if (!user.isVerified) {
+    throw new AppError(
+      MESSAGES.AUTH.EMAIL_NOT_VERIFIED,
+      STATUS_CODES.BAD_REQUEST
+    );
+  }
+
+  const otpCooldown = await redis.get(`auth:otp-rate:reset:${email}`);
+
+  if (otpCooldown) {
+    throw new AppError(
+      MESSAGES.AUTH.OTP_ALREADY_SENT,
+      STATUS_CODES.BAD_REQUEST
+    );
+  }
+
+  const otp = generateOTP();
+  const hashedOtp = await hashOTP(otp);
+
+  await Promise.all([
+    redis.set(`auth:otp:reset:${email}`, hashedOtp, "EX", 300), // 5 min
+    redis.set(`auth:otp-rate:reset:${email}`, "1", "EX", 60), // 1 min
+  ]);
+
+  try {
+    await emailQueue.add("sendOtp", {
+      email,
+      name: user.name,
+      otp,
+      purpose: "resetPassword",
+    });
+  } catch (error) {
+    console.error("Failed to add email job:", error);
+
+    throw new AppError(
+      MESSAGES.AUTH.OTP_SEND_FAILED,
+      STATUS_CODES.INTERNAL_SERVER_ERROR
+    );
+  }
+
+  return {
+    message: MESSAGES.AUTH.FORGET_PASSWORD_OTP_SENT,
+    email: user.email,
+  };
+};
+
 export const verifyResetOtp = async ({ email, otp }) => {
   const user = await prisma.user.findUnique({ where: { email } });
 
@@ -387,6 +440,7 @@ export default {
   verifyEmail,
   resendOtp,
   forgotPassword,
+  resendResetOtp,
   verifyResetOtp,
   resetPassword,
   login,

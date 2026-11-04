@@ -20,6 +20,10 @@ export const forgotPasswordSchema = z.object({
     email: z.string().email()
 });
 
+export const resendResetOtpSchema = z.object({
+    email: z.string().email()
+});
+
 export const verifyResetOtpSchema = z.object({
     email: z.string().email(),
     otp: z.string().length(6, "OTP must be 6 digits").regex(/^\d+$/, "OTP must contain only digits")

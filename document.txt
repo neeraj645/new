@@ -1,0 +1,201 @@
+================================================================================
+PALAME BACKEND - PROJECT DOCUMENTATION & ARCHITECTURE OVERVIEW
+================================================================================
+File Name: document.txt
+Project Name: palame-backed
+Description: Single Vendor E-Commerce Ethnic Clothing Website Backend API
+Architecture: Node.js (ES Modules) + Express 5 + PostgreSQL (Prisma ORM) + BullMQ (Redis)
+
+--------------------------------------------------------------------------------
+1. TECH STACK & DEPENDENCIES
+--------------------------------------------------------------------------------
+- Runtime & Modules: Node.js with ES Modules ("type": "module")
+- Web Framework: Express v5.2.1
+- Database & ORM: PostgreSQL with Prisma ORM v6.19.0
+- Queue & Cache: BullMQ v5.78.0 with IORedis v5.11.1
+- Mailing: Nodemailer v8.0.10
+- Security & Auth: JWT (jsonwebtoken v9.0.3), bcrypt v6.0.0, express-rate-limit v8.5.2
+- Validation: Zod v4.4.3
+- Logging: Winston v3.19.0
+- Development Tooling: Nodemon v3.1.14
+
+NPM SCRIPTS:
+- `npm run start`       : Runs `node src/server.js`
+- `npm run dev`         : Runs `nodemon --env-file=.env src/server.js`
+- `npm run worker:email`: Runs `node --env-file=.env src/workers/email.worker.js`
+- `npm run seed`        : Runs `node --env-file=.env prisma/seed.js`
+
+--------------------------------------------------------------------------------
+2. PROJECT DIRECTORY STRUCTURE
+--------------------------------------------------------------------------------
+New/
+├── .env / .env.example       # Environment configurations
+├── document.txt              # Complete project context documentation
+├── package.json              # Project metadata & dependencies
+├── prisma/
+│   ├── schema.prisma         # PostgreSQL Prisma database schemas & enums
+│   └── seed.js               # Database seeding script for dummy data
+└── src/
+    ├── app.js                # Express app setup, rate limiting, middlewares, routes mounting
+    ├── server.js             # HTTP server bootstrap & graceful shutdown handler
+    ├── config/
+    │   ├── ioredis.config.js     # Redis client connection for BullMQ
+    │   ├── logger.js         # Winston logger configuration
+    │   ├── nodemailer.config.js # SMTP transport configuration
+    │   └── prisma.config.js  # Prisma Client instantiation
+    ├── constants/            # Application constants
+    ├── controllers/
+    │   ├── auth.controller.js            # Auth handlers (signup, login, OTP, reset password)
+    │   ├── contact.controller.js         # Contact message submit & fetch handlers
+    │   ├── fabric.controller.js          # Fabric CRUD operations (Admin & Public)
+    │   ├── faq.controller.js             # FAQ CRUD operations (Admin & Public)
+    │   └── serviceConfig.controller.js   # Service configuration handlers
+    ├── helper/
+    │   └── mail.helper.js    # Email template formatting & Nodemailer dispatcher
+    ├── middlewares/
+    │   ├── asyncWrapper.js   # Wrapper for catching async errors in controllers
+    │   ├── authenticate.js   # JWT authentication & Role-based Access Control (RBAC)
+    │   ├── errorHandler.js   # Centralized error response middleware
+    │   └── zod.js            # Express middleware for Zod schema validation
+    ├── queues/
+    │   └── email.queue.js    # BullMQ `emailQueue` instance setup
+    ├── routes/
+    │   ├── index.js          # Base router aggregating sub-routers under /api/v1
+    │   ├── auth.route.js     # Router for /api/v1/auth
+    │   ├── contact.route.js  # Router for /api/v1/contact
+    │   ├── fabric.route.js   # Router for /api/v1/fabric
+    │   └── faq.route.js      # Router for /api/v1/faq
+    ├── services/
+    │   ├── auth.services.js    # Auth business logic (JWT creation, OTP handling, Redis state)
+    │   ├── contact.service.js # Contact database interactions
+    │   ├── fabric.service.js  # Fabric database CRUD operations
+    │   └── faq.service.js     # FAQ database CRUD operations
+    ├── utils/
+    │   ├── appError.js       # Custom AppError class for operational errors
+    │   ├── pagination.js     # Standardized pagination helper
+    │   └── response.js       # Standard API success/error response formatters
+    ├── validator/
+    │   ├── auth.validator.js          # Zod schemas for auth endpoints
+    │   ├── contact.validator.js       # Zod schemas for contact endpoints
+    │   ├── fabric.validator.js        # Zod schemas for fabric endpoints
+    │   ├── faq.validator.js           # Zod schemas for FAQ endpoints
+    │   └── serviceConfig.validator.js # Zod schemas for service config
+    └── workers/
+        └── email.worker.js   # BullMQ worker process consuming `emailQueue` jobs
+
+--------------------------------------------------------------------------------
+3. DATABASE MODELS & SCHEMA (Prisma - PostgreSQL)
+--------------------------------------------------------------------------------
+ENUMS:
+- Role   : USER, ADMIN
+- Status : ACTIVE, INACTIVE
+
+MODELS:
+1. User (Table: `users`)
+   - id         : String (UUID, PK)
+   - name       : String
+   - email      : String (Unique)
+   - password   : String (Hashed)
+   - phone      : String? (Optional)
+   - avatar     : String (Default: "")
+   - role       : Role (Default: USER)
+   - status     : Status (Default: ACTIVE)
+   - isVerified : Boolean (Default: false)
+   - isDeleted  : Boolean (Default: false)
+   - createdAt  : DateTime (Default: now())
+   - Relations  : addresses (One-to-Many with Address)
+
+2. Address (Table: `addresses`)
+   - id        : String (UUID, PK)
+   - street    : String
+   - city      : String
+   - state     : String
+   - zipCode   : String
+   - userId    : String (FK -> User.id, Cascade Delete)
+   - createdAt : DateTime (Default: now())
+
+3. Contact (Table: `contacts`)
+   - id        : String (UUID, PK)
+   - name      : String
+   - email     : String
+   - message   : String?
+   - type      : String (Default: "SIMPLE")
+   - createdAt : DateTime (Default: now())
+
+4. Faq (Table: `faqs`)
+   - id        : String (UUID, PK)
+   - question  : String
+   - answer    : String
+   - status    : Boolean (Default: true)
+   - createdAt : DateTime (Default: now())
+   - updatedAt : DateTime (Auto-updated)
+
+5. Fabric (Table: `fabrics`)
+   - id          : String (UUID, PK)
+   - name        : String
+   - description : String?
+   - image       : String (Default: "")
+   - status      : Boolean (Default: true)
+   - createdAt   : DateTime (Default: now())
+   - updatedAt   : DateTime (Auto-updated)
+
+--------------------------------------------------------------------------------
+4. API ENDPOINTS & ROUTES (Base Path: /api/v1)
+--------------------------------------------------------------------------------
+
+A. AUTHENTICATION ROUTES (/api/v1/auth)
+- POST /signup            : Register user & send OTP email via queue.
+- POST /verify-email      : Verify email OTP & activate user.
+- POST /resend-otp        : Resend signup OTP email.
+- POST /forgot-password   : Request password reset OTP.
+- POST /resend-reset-otp  : Resend password reset OTP.
+- POST /verify-reset-otp  : Verify password reset OTP.
+- POST /reset-password    : Set new password following verification.
+- POST /login             : Authenticate user & return JWT token.
+- POST /logout            : Invalidate session / user logout (Requires Auth).
+
+B. CONTACT ROUTES (/api/v1/contact)
+- POST /                  : Public endpoint to submit contact form message.
+- GET  /                  : Fetch contact submissions list.
+
+C. FAQ ROUTES (/api/v1/faq)
+- GET  /                  : Public endpoint - Get active FAQs (status = true).
+- GET  /:id               : Public endpoint - Get single FAQ by ID.
+- GET  /admin             : Admin endpoint - Get all FAQs (Requires ADMIN role).
+- POST /                  : Admin endpoint - Create FAQ (Requires ADMIN role).
+- PUT  /:id               : Admin endpoint - Update FAQ (Requires ADMIN role).
+- DELETE /:id             : Admin endpoint - Delete FAQ (Requires ADMIN role).
+
+D. FABRIC ROUTES (/api/v1/fabric)
+- GET  /                  : Public endpoint - Get active fabrics (status = true).
+- GET  /:id               : Public endpoint - Get single fabric by ID.
+- GET  /admin             : Admin endpoint - Get all fabrics (Requires ADMIN role).
+- POST /                  : Admin endpoint - Create fabric (Requires ADMIN role).
+- PUT  /:id               : Admin endpoint - Update fabric (Requires ADMIN role).
+- DELETE /:id             : Admin endpoint - Delete fabric (Requires ADMIN role).
+
+--------------------------------------------------------------------------------
+5. ASYNCHRONOUS WORKER & QUEUE ARCHITECTURE
+--------------------------------------------------------------------------------
+- Queue System: BullMQ connected to Redis (`REDIS_URL`).
+- Queue Name: `emailQueue`
+- Retry Logic: 3 attempts with exponential backoff (delay: 5000ms).
+- Worker Script: `src/workers/email.worker.js` (runs as separate background process via `npm run worker:email`).
+- Job `sendOtp`: Dispatches OTP emails using Nodemailer with HTML templates for signup & password resets.
+
+--------------------------------------------------------------------------------
+6. ENVIRONMENT VARIABLES (.env) REFERENCE
+--------------------------------------------------------------------------------
+- PORT                    : Express server listening port (Default: 5000)
+- APP_NAME                : Application display name (e.g. Palame)
+- NODE_ENV                : Environment mode (development / production)
+- DATABASE_URL            : PostgreSQL connection string
+- REDIS_URL               : Redis instance connection string
+- SMTP_HOST, SMTP_PORT    : Email server details
+- SMTP_USER, SMTP_PASS    : Email credentials
+- MAIL_FROM_NAME, MAIL_FROM_EMAIL : Sender details for Nodemailer
+- FRONTEND_URL            : Client application URL
+- JWT_SECRET              : User authentication JWT secret key
+- ADMIN_JWT_SECRET        : Admin authentication JWT secret key
+- IMAGEKIT_*              : Image storage credentials (Public Key, Private Key, Endpoint)
+================================================================================

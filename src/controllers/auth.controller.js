@@ -67,6 +67,21 @@ export const forgotPasswordUser = asyncWrapper(
   }
 );
 
+export const resendResetOtpUser = asyncWrapper(
+  async (req, res) => {
+    const result = await authService.resendResetOtp(
+      req.validatedData.body
+    );
+    logger.info(`Password reset OTP resent to email: ${result.email}`);
+    return successResponse(
+      res,
+      STATUS_CODES.OK,
+      MESSAGES.AUTH.FORGET_PASSWORD_OTP_SENT,
+      result
+    );
+  }
+);
+
 export const verifyResetOtpUser = asyncWrapper(
   async (req, res) => {
     await authService.verifyResetOtp(

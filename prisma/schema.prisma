@@ -62,3 +62,44 @@ enum Status {
   ACTIVE
   INACTIVE
 }
+
+model Contact {
+  id        String   @id @default(uuid())
+
+  name      String
+  email     String
+  message   String?
+
+  type      String   @default("SIMPLE")
+
+  createdAt DateTime @default(now())
+
+  @@map("contacts")
+}
+
+model Faq {
+  id        String   @id @default(uuid())
+
+  question  String
+  answer    String
+  status    Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("faqs")
+}
+
+model Fabric {
+  id          String   @id @default(uuid())
+
+  name        String
+  description String?
+  image       String   @default("")
+  status      Boolean  @default(true)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("fabrics")
+}
