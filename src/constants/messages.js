@@ -13,6 +13,7 @@ export const MESSAGES = {
     EMAIL_NOT_VERIFIED: "Please verify your email before login",
     EMAIL_ALREADY_REGISTERED: "Email is already registered",
     INVALID_CREDENTIALS: "Invalid email or password",
+    CURRENT_PASSWORD_INVALID: "Current password is incorrect",
     ACCOUNT_INACTIVE: "Your account is inactive",
     FORGET_PASSWORD_OTP_SENT: "Password reset OTP sent successfully",
     RESET_OTP_VERIFIED: "Reset OTP verified successfully",
@@ -25,6 +26,7 @@ export const MESSAGES = {
     UPDATED: "User updated successfully",
     DELETED: "User deleted successfully",
     NOT_FOUND: "User not found",
+    PROFILE_FETCH_SUCCESS: "User profile fetched successfully",
   },
 
   CONTACT: {

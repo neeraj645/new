@@ -21,19 +21,21 @@ export const signup = async ({ name, email, password }) => {
       STATUS_CODES.BAD_REQUEST
     );
   }
-
+  console.log("Existing user:");
   // OTP rate limiting (1 minute)
   const otpCooldown = await redis.get(`auth:otp-rate:${email}`);
-
+  console.log("OTP cooldown");
   if (otpCooldown) {
+    console.log("OTP cooldown exists");
     throw new AppError(
       MESSAGES.AUTH.OTP_ALREADY_SENT,
       STATUS_CODES.BAD_REQUEST
     );
   }
+  console.log("Hashing password");
 
   const hashedPassword = await hashPassword(password);
-
+  console.log("Password hashed");
   let user;
 
   try {
@@ -74,7 +76,7 @@ export const signup = async ({ name, email, password }) => {
     redis.set(`auth:otp:${email}`, hashedOtp, "EX", 300), // 5 min
     redis.set(`auth:otp-rate:${email}`, "1", "EX", 60), // 1 min
   ]);
-
+console.log("OTP generated and stored in Redis");
   try {
     await emailQueue.add("sendOtp", {
       email,

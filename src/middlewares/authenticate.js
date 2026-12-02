@@ -13,12 +13,12 @@ export default (...roles) => {
 
       const token = authHeader.split(" ")[1];
       const decoded = verifyAccessToken(token);
-
+      // console.log("Decoded token:", decoded);
       req.user = {
-        userId: decoded.userId,
+        userId: decoded.userId || decoded.id,
         role: decoded.role,
       };
-
+      console.log(req.user);
       if (roles.length && !roles.includes(decoded.role)) {
         throw new AppError("Access denied", STATUS_CODES.FORBIDDEN);
       }

@@ -127,7 +127,7 @@ export const loginUser = asyncWrapper(
 
 export const logoutUser = asyncWrapper(
   async (req, res) => {
-    const userId = req.user?.id;
+    const userId = req.user?.id || req.user?.userId;
     
     if (!userId) {
       throw new AppError(
