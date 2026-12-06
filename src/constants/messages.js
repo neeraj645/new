@@ -51,6 +51,22 @@ export const MESSAGES = {
     FETCH_SUCCESS: "Fabrics fetched successfully",
     NOT_FOUND: "Fabric not found",
   },
+
+  COLLECTION: {
+    CREATED: "Collection created successfully",
+    UPDATED: "Collection updated successfully",
+    DELETED: "Collection deleted successfully",
+    FETCH_SUCCESS: "Collections fetched successfully",
+    NOT_FOUND: "Collection not found",
+  },
+
+  PRODUCT: {
+    CREATED: "Product created successfully",
+    UPDATED: "Product updated successfully",
+    DELETED: "Product deleted successfully",
+    FETCH_SUCCESS: "Products fetched successfully",
+    NOT_FOUND: "Product not found",
+  },
   
 
   COMMON: {

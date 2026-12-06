@@ -3,7 +3,6 @@
 
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -14,39 +13,39 @@ datasource db {
 }
 
 model User {
-  id         String    @id @default(uuid())
+  id String @id @default(uuid())
 
-  name       String
-  email      String    @unique
-  password   String
+  name     String
+  email    String @unique
+  password String
 
-  phone      String?
+  phone String?
 
-  avatar     String    @default("")
+  avatar String @default("")
 
-  role       Role      @default(USER)
-  status     Status    @default(ACTIVE)
+  role   Role   @default(USER)
+  status Status @default(ACTIVE)
 
-  isVerified Boolean   @default(false)
-  isDeleted  Boolean   @default(false)
+  isVerified Boolean @default(false)
+  isDeleted  Boolean @default(false)
 
-  createdAt  DateTime  @default(now())
+  createdAt DateTime @default(now())
 
-  addresses  Address[]
+  addresses Address[]
 
   @@map("users")
 }
 
 model Address {
-  id        String   @id @default(uuid())
+  id String @id @default(uuid())
 
-  street    String   @default("")
-  city      String   @default("")
-  state     String   @default("")
-  zipCode   String   @default("")
+  street  String @default("")
+  city    String @default("")
+  state   String @default("")
+  zipCode String @default("")
 
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
 
@@ -64,13 +63,13 @@ enum Status {
 }
 
 model Contact {
-  id        String   @id @default(uuid())
+  id String @id @default(uuid())
 
-  name      String
-  email     String
-  message   String?
+  name    String
+  email   String
+  message String?
 
-  type      String   @default("SIMPLE")
+  type String @default("SIMPLE")
 
   createdAt DateTime @default(now())
 
@@ -78,11 +77,11 @@ model Contact {
 }
 
 model Faq {
-  id        String   @id @default(uuid())
+  id String @id @default(uuid())
 
-  question  String
-  answer    String
-  status    Boolean  @default(true)
+  question String
+  answer   String
+  status   Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -91,15 +90,63 @@ model Faq {
 }
 
 model Fabric {
-  id          String   @id @default(uuid())
+  id String @id @default(uuid())
 
   name        String
   description String?
-  image       String   @default("")
-  status      Boolean  @default(true)
+  image       String  @default("")
+  status      Boolean @default(true)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
 
   @@map("fabrics")
+}
+
+model Collection {
+  id String @id @default(uuid())
+
+  name        String
+  description String?
+  image       String  @default("")
+  status      Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+
+  @@map("collections")
+}
+
+model Product {
+  id String @id @default(uuid())
+
+  name        String
+  description String?
+  thumbnail   String   @default("")
+  images      String[] @default([])
+
+  review  Json @default("{\"average\":0,\"count\":0}")
+  price   Json
+  sizes   Json @default("[]")
+  details Json @default("{}")
+
+  status Boolean @default(true)
+
+  collectionId String
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Restrict)
+
+  fabricId String
+  fabric   Fabric @relation(fields: [fabricId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([collectionId])
+  @@index([fabricId])
+  @@index([status])
+  @@map("products")
 }
